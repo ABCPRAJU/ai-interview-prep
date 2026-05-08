@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Interview Coach — Prepare Smarter</title>
+  <meta name="description" content="AI-powered interview preparation platform with mock interviews, voice mode, resume analysis, and performance tracking.">
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
+    integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="style/style.css">
+</head>
+
+<body>
+
+  <!-- ================================================
+       LOGIN PAGE
+       ================================================ -->
+  <div class="login-container page-visible" id="loginPage">
+    <div class="login-card">
+      <div class="login-logo">🎯</div>
+      <h2 class="text-center">Welcome back</h2>
+      <p class="subtitle text-center">Sign in to your interview coach</p>
+
+      <div class="mb-3">
+        <label class="form-label-custom">Username</label>
+        <input type="text" id="username" class="form-control-custom" placeholder="Enter your username" autocomplete="username" />
+      </div>
+      <div class="mb-4">
+        <label class="form-label-custom">Password</label>
+        <input type="password" id="password" class="form-control-custom" placeholder="Enter your password" autocomplete="current-password" />
+      </div>
+      <button class="btn-login" onclick="login()">Sign In →</button>
+      <p class="text-center mt-3" style="font-size:0.8rem;color:#94a3b8;">New here? Just enter a username & password to auto-register.</p>
+    </div>
+  </div>
+
+
+  <!-- ================================================
+       DASHBOARD (SPA shell)
+       ================================================ -->
+  <div class="dashboard" id="dashboardPage">
+
+    <!-- TOP NAVBAR -->
+    <nav class="top-navbar">
+      <!-- Brand lives inside navbar, overlays with sidebar -->
+      <div class="brand">
+        <div class="brand-icon">🎯</div>
+        <span>AI Interview Coach</span>
+      </div>
+
+      <div class="navbar-right">
+        <span class="navbar-greeting">Welcome, <strong id="userDisplay">User</strong></span>
+        <div class="user-avatar" id="avatarBtn" title="Account options">
+          <span id="avatarInitial">U</span>
+          <!-- Dropdown -->
+          <div class="user-dropdown" id="userDropdown">
+            <button onclick="showPanel('featureOverviewPanel')">🏠 Dashboard</button>
+            <button onclick="showPanel('startInterviewPanel')">🎤 Start Interview</button>
+            <button onclick="showPanel('performancePanel')">📊 Performance Analysis</button>
+            <button onclick="showPanel('progressPanel')">📈 My Progress</button>
+            <hr style="margin:6px 0;border-color:#e2e8f0;">
+            <button class="danger" onclick="logout()">🚪 Logout</button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <p class="sidebar-section-label">Main Menu</p>
+      <ul class="sidebar-nav" id="sidebarNav">
+        <li class="active" data-panel="featureOverviewPanel">
+          <button onclick="showPanel('featureOverviewPanel')">
+            <span class="nav-icon">🏠</span> Dashboard
+          </button>
+        </li>
+        <li data-panel="startInterviewPanel">
+          <button onclick="showPanel('startInterviewPanel')">
+            <span class="nav-icon">🎤</span> Start Interview
+          </button>
+        </li>
+
+        <div class="sidebar-divider"></div>
+        <p class="sidebar-section-label">Analytics</p>
+
+        <li data-panel="performancePanel">
+          <button onclick="showPanel('performancePanel')">
+            <span class="nav-icon">📊</span> Performance Analysis
+          </button>
+        </li>
+        <li data-panel="progressPanel">
+          <button onclick="showPanel('progressPanel')">
+            <span class="nav-icon">📈</span> My Progress
+          </button>
+        </li>
+
+        <div class="sidebar-divider"></div>
+        <p class="sidebar-section-label">Tools</p>
+
+        <li data-panel="activityPanel">
+          <button onclick="showPanel('activityPanel')">
+            <span class="nav-icon">📅</span> Daily Notes
+          </button>
+        </li>
+        <li data-panel="feedbackPanel">
+          <button onclick="showPanel('feedbackPanel')">
+            <span class="nav-icon">💬</span> AI Feedback
+          </button>
+        </li>
+        <li data-panel="mcqPanel">
+          <button onclick="showPanel('mcqPanel')">
+            <span class="nav-icon">📝</span> MCQ Practice
+          </button>
+        </li>
+        <li data-panel="notesPanel">
+          <button onclick="showPanel('notesPanel')">
+            <span class="nav-icon">📚</span> Notes & PDFs
+          </button>
+        </li>
+      </ul>
+
+      <!-- Sidebar footer logout -->
+      <div class="sidebar-footer">
+        <ul class="sidebar-nav">
+          <li>
+            <button onclick="logout()" style="color:#ef4444;">
+              <span class="nav-icon">🚪</span> Logout
+            </button>
+          </li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT WRAPPER -->
+    <div class="main-content">
+
+      <!-- ============================================
+           PANEL 1 — FEATURE OVERVIEW (Dashboard)
+           ============================================ -->
+      <div id="featureOverviewPanel" class="panel-enter">
+        <div class="page-header">
+          <h1>👋 Dashboard Overview</h1>
+          <p>Welcome back! Here's a snapshot of your interview readiness.</p>
+        </div>
+
+        <!-- Hero CTA -->
+        <div class="start-cta-card mb-4" style="margin-top:0;">
+          <h2>Ready to Practice?</h2>
+          <p>Start a live, AI-driven mock interview tailored to your CV and target role.</p>
+          <button class="btn-start-interview" onclick="showPanel('startInterviewPanel')">▶ Start Mock Interview</button>
+        </div>
+
+        <!-- Smart Widgets -->
+        <div class="dashboard-widgets">
+           <!-- Performance Summary -->
+           <div class="content-card mb-0 widget-card">
+             <h4 class="mb-3">📊 Quick Performance</h4>
+             <div class="stats-grid mini-stats">
+               <div class="stat-card">
+                 <div class="stat-value" id="dashTotalInterviews">—</div>
+                 <div class="stat-label">Total Sessions</div>
+               </div>
+               <div class="stat-card">
+                 <div class="stat-value" id="dashAvgScore">—</div>
+                 <div class="stat-label">Avg Score / 10</div>
+               </div>
+             </div>
+             <button class="btn-outline-custom w-100 mt-4" onclick="showPanel('performancePanel')">View Full Analytics</button>
+           </div>
+
+           <!-- Recent Progress Summary -->
+           <div class="content-card mb-0 widget-card">
+             <h4 class="mb-3">📈 Recent Session Tracker</h4>
+             <ul class="history-list" id="dashRecentSession">
+                <li style="color:var(--text-muted);font-size:0.9rem;padding-top:6px;">Loading session history...</li>
+             </ul>
+             <button class="btn-outline-custom w-100 mt-4" onclick="showPanel('progressPanel')">View Full History</button>
+           </div>
+        </div>
+      </div><!-- /featureOverviewPanel -->
+
+
+      <!-- ============================================
+           PANEL 2 — START INTERVIEW
+           ============================================ -->
+      <div id="startInterviewPanel" class="panel-hidden">
+        <div class="page-header">
+          <h1>🎤 Start Interview</h1>
+          <p>Configure your session, upload your CV, and select a difficulty</p>
+        </div>
+
+        <div class="interview-settings">
+
+          <!-- LEFT: CV Upload -->
+          <div class="content-card" style="margin-bottom:0;">
+            <h4>📄 Upload Your CV</h4>
+            <div class="cv-drop-zone" onclick="document.getElementById('cvFile').click()">
+              <div style="font-size:2rem;margin-bottom:8px;">⬆️</div>
+              <p style="margin:0;font-size:0.88rem;color:var(--text-muted);">Click to upload PDF or TXT resume</p>
+              <input type="file" id="cvFile" accept=".pdf,.txt" style="display:none;" onchange="handleFileSelect(this)" />
+            </div>
+            <p id="selectedFileName" style="font-size:0.8rem;color:var(--text-muted);margin-top:8px;min-height:18px;"></p>
+            <button class="btn-primary-custom w-100 mt-2" id="uploadCvBtn" type="button" onclick="uploadCV()">Parse CV</button>
+            <p id="cvStatus" class="mt-3" style="font-size:0.85rem;font-weight:600;min-height:20px;"></p>
+            <div id="cvPreview" style="display:none;">
+              <div class="d-flex justify-content-between align-items-center mt-2 mb-1">
+                <label class="form-label-custom mb-0">Extracted Resume Text:</label>
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="openResumeModal()" style="font-size:0.75rem; padding: 2px 8px;">⛶ Expand</button>
+              </div>
+              <textarea id="cvText" class="form-control-custom" style="height:140px; resize:vertical; font-size: 0.95rem; line-height: 1.5; padding: 10px;" readonly></textarea>
+            </div>
+          </div>
+
+          <!-- RIGHT: Interview Settings -->
+          <div class="content-card" style="margin-bottom:0;">
+            <h4>⚙️ Interview Settings</h4>
+
+            <div class="mb-3">
+              <label class="form-label-custom">Job Description</label>
+              <textarea id="jobDesc" class="form-control-custom" rows="3" placeholder="e.g. Full-Stack Developer at a fintech startup..."></textarea>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;" class="mb-3">
+              <div>
+                <label class="form-label-custom">Interview Type</label>
+                <select id="interviewType" class="form-control-custom">
+                  <option>Technical</option>
+                  <option>HR</option>
+                  <option>Behavioral</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label-custom">Language</label>
+                <select id="languageSelect" class="form-control-custom">
+                  <option>English</option>
+                  <option>Hindi</option>
+                  <option>Marathi</option>
+                </select>
+              </div>
+            </div>
+
+            <button class="btn-outline-custom w-100" onclick="saveInfo()">💾 Save Settings</button>
+          </div>
+        </div>
+
+        <!-- DIFFICULTY SECTION -->
+        <div class="content-card mt-4">
+          <div class="difficulty-section">
+            <h5>🎯 Select Interview Level</h5>
+            <div class="difficulty-group">
+              <button class="btn-difficulty basic active" id="diffBasic" onclick="setDifficulty('basic')">
+                🟢 Basic Questions
+              </button>
+              <button class="btn-difficulty moderate" id="diffModerate" onclick="setDifficulty('moderate')">
+                🟡 Moderate Questions
+              </button>
+              <button class="btn-difficulty tough" id="diffTough" onclick="setDifficulty('tough')">
+                🔴 Tough Questions
+              </button>
+            </div>
+            <p id="difficultyHint" class="mt-2" style="font-size:0.82rem;color:var(--text-muted);">
+              🟢 Basic — Beginner-friendly questions covering fundamentals.
+            </p>
+          </div>
+        </div>
+
+        <!-- Start CTA -->
+        <div class="start-cta-card">
+          <h2>Ready to Practice?</h2>
+          <p>Start a live, AI-driven mock interview tailored to your CV and settings.</p>
+          <button class="btn-start-interview" id="startPracticeBtn">▶ Start Mock Interview</button>
+        </div>
+
+      </div><!-- /startInterviewPanel -->
+
+
+      <!-- ============================================
+           PANEL 3 — PERFORMANCE ANALYSIS
+           ============================================ -->
+      <div id="performancePanel" class="panel-hidden">
+        <div class="page-header">
+          <h1>📊 Performance Analysis</h1>
+          <p>Visual breakdown of your interview scores and improvement trends.</p>
+        </div>
+
+        <!-- Stat cards -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon blue">📋</div>
+            <div class="stat-info">
+              <div class="stat-value" id="totalInterviewsDisplay">—</div>
+              <div class="stat-label">Total Interviews</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green">⭐</div>
+            <div class="stat-info">
+              <div class="stat-value" id="averageScoreDisplay">—</div>
+              <div class="stat-label">Average Score / 10</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon amber">🏆</div>
+            <div class="stat-info">
+              <div class="stat-value" id="bestScoreDisplay">—</div>
+              <div class="stat-label">Best Score / 10</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-grid">
+          <div class="content-card">
+            <h4>Score per Interview</h4>
+            <canvas id="scoreBarChart" style="max-height:240px;"></canvas>
+          </div>
+          <div class="content-card">
+            <h4>Improvement Over Time</h4>
+            <canvas id="improvementLineChart" style="max-height:240px;"></canvas>
+          </div>
+        </div>
+      </div><!-- /performancePanel -->
+
+
+      <!-- ============================================
+           PANEL 4 — MY PROGRESS
+           ============================================ -->
+      <div id="progressPanel" class="panel-hidden">
+        <div class="page-header">
+          <h1>📈 My Progress</h1>
+          <p>Your complete interview history and session-by-session improvement.</p>
+        </div>
+
+        <div class="content-card">
+          <h4>Recent Interview Sessions</h4>
+          <ul id="scoreList" class="history-list">
+            <li style="color:var(--text-muted);font-size:0.9rem;">Loading your interview history...</li>
+          </ul>
+        </div>
+      </div><!-- /progressPanel -->
+
+
+      <!-- ============================================
+           PANEL 5 — DAILY NOTES (Activity)
+           ============================================ -->
+      <div id="activityPanel" class="panel-hidden">
+        <div class="page-header">
+          <h1>📅 Daily Notes</h1>
+          <p>Track tasks and jot down what you want to focus on today.</p>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+          <div class="content-card">
+            <h4>📝 Notes & To-Do</h4>
+            <textarea id="notesArea" class="form-control-custom" rows="7"
+              placeholder="Write your daily study goals or notes here..."></textarea>
+            <button class="btn-primary-custom w-100 mt-3" id="saveNotesBtn">Save Notes</button>
+          </div>
+          <div class="content-card">
+            <h4>💡 Today's Tips</h4>
+            <ul style="list-style:none;padding:0;margin:0;font-size:0.88rem;color:var(--text-muted);line-height:2;">
+              <li>✅ Practice at least 2 mock interviews per day</li>
+              <li>✅ Review feedback from yesterday's sessions</li>
+              <li>✅ Upload your latest CV to get tailored questions</li>
+              <li>✅ Try the Tough difficulty once you feel confident</li>
+              <li>✅ Check your trend chart after every 3 sessions</li>
+            </ul>
+          </div>
+        </div>
+      </div><!-- /activityPanel -->
+
+
+      <!-- ============================================
+           PANEL 6 — AI FEEDBACK
+           ============================================ -->
+      <div id="feedbackPanel" class="panel-hidden">
+        <div class="page-header">
+          <h1>💬 AI Feedback</h1>
+          <p>Paste any interview answer and get instant AI evaluation.</p>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+          <div class="content-card">
+            <h4>Submit for Feedback</h4>
+            <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:14px;">
+              Paste your answer to any interview question below and receive an AI score with improvement tips.
+            </p>
+            <textarea id="feedbackText" class="form-control-custom" rows="7"
+              placeholder="Paste your interview answer here..."></textarea>
+            <button class="btn-primary-custom w-100 mt-3" id="getFeedbackBtn" onclick="submitFeedback()">
+              🤖 Get AI Feedback
+            </button>
+          </div>
+          <div class="content-card">
+            <h4>Recent Feedback</h4>
+            <ul id="recentFeedback" class="history-list">
+              <li style="color:var(--text-muted);font-size:0.88rem;">No feedback submitted yet.</li>
+            </ul>
+          </div>
+        </div>
+      </div><!-- /feedbackPanel -->
+
+
+      <!-- ============================================
+           PANEL 7 — MCQ PRACTICE TEST
+           ============================================ -->
+      <div id="mcqPanel" class="panel-hidden">
+        <div class="page-header">
+          <h1>📝 MCQ Practice Test</h1>
+          <p>Test your knowledge with quick multiple-choice questions across core computer science topics.</p>
+        </div>
+
+        <!-- Topic Selector + Start -->
+        <div class="content-card" style="max-width:540px;">
+          <h4>Select a Topic</h4>
+          <div class="mb-3">
+            <label class="form-label-custom">Topic</label>
+            <select id="mcqTopic" class="form-control-custom">
+              <option value="java">Java</option>
+              <option value="python">Python</option>
+              <option value="dbms">DBMS</option>
+              <option value="os">Operating Systems</option>
+              <option value="networks">Computer Networks</option>
+              <option value="oop">OOP Concepts</option>
+              <option value="aptitude">Aptitude</option>
+            </select>
+          </div>
+          <button class="btn-primary-custom w-100" onclick="startMCQTest()">▶ Start Test</button>
+        </div>
+
+        <!-- Quiz area (hidden until started) -->
+        <div id="mcqQuizArea" style="display:none;margin-top:24px;">
+          <!-- Progress bar -->
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;">
+            <span id="mcqProgressLabel" style="font-size:0.82rem;font-weight:600;color:var(--text-muted);white-space:nowrap;">Question 1 / 5</span>
+            <div class="progress-bar-custom" style="flex:1;">
+              <div class="progress-fill" id="mcqProgressFill" style="width:20%;"></div>
+            </div>
+          </div>
+
+          <div class="content-card">
+            <p id="mcqQuestionText" class="fs-5 fw-semibold mb-4" style="color:var(--text-primary);"></p>
+            <div id="mcqOptions" class="mcq-options"></div>
+          </div>
+
+          <div id="mcqFeedback" style="display:none;margin-top:14px;"></div>
+
+          <button id="mcqNextBtn" class="btn-primary-custom mt-3" onclick="mcqNext()" style="display:none;">Next Question →</button>
+        </div>
+
+        <!-- Results (hidden until finished) -->
+        <div id="mcqResultsArea" style="display:none;margin-top:24px;">
+          <div class="content-card text-center">
+            <div style="font-size:3rem;margin-bottom:12px;">🏆</div>
+            <h3 class="fw-bold mb-2">Quiz Complete!</h3>
+            <p class="mb-1" style="color:var(--text-muted);">Your Score</p>
+            <div id="mcqFinalScore" style="font-size:2.5rem;font-weight:800;color:var(--primary);">0 / 5</div>
+            <button class="btn-primary-custom mt-4" onclick="resetMCQ()">Try Again</button>
+          </div>
+        </div>
+      </div><!-- /mcqPanel -->
+
+
+      <!-- ============================================
+           PANEL 8 — INTERVIEW NOTES & PDF LIBRARY
+           ============================================ -->
+      <div id="notesPanel" class="panel-hidden">
+        <div class="page-header">
+          <h1>📚 Interview Notes & Resources</h1>
+          <p>Quick revision cheat sheets and downloadable PDFs for all major technical topics.</p>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;">
+
+          <!-- Java -->
+          <div class="notes-card">
+            <div class="notes-card-icon" style="background:linear-gradient(135deg,#ef4444,#f87171);">☕</div>
+            <div class="notes-card-body">
+              <h5>Java Interview Notes</h5>
+              <p>Collections, OOP, JVM, multithreading, exception handling and common patterns.</p>
+              <div class="notes-card-actions">
+                <button class="btn-feature-open" onclick="viewNotes('java')">📖 View Notes</button>
+                <button class="btn-notes-dl" onclick="downloadPDF('java')">⬇ PDF</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Python -->
+          <div class="notes-card">
+            <div class="notes-card-icon" style="background:linear-gradient(135deg,#3b82f6,#60a5fa);">🐍</div>
+            <div class="notes-card-body">
+              <h5>Python Cheat Sheet</h5>
+              <p>List comprehensions, decorators, generators, pandas basics, and common interview traps.</p>
+              <div class="notes-card-actions">
+                <button class="btn-feature-open" onclick="viewNotes('python')">📖 View Notes</button>
+                <button class="btn-notes-dl" onclick="downloadPDF('python')">⬇ PDF</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- SQL / DBMS -->
+          <div class="notes-card">
+            <div class="notes-card-icon" style="background:linear-gradient(135deg,#f59e0b,#fbbf24);">🗄️</div>
+            <div class="notes-card-body">
+              <h5>SQL Queries Guide</h5>
+              <p>Joins, subqueries, aggregations, indexes, normalization forms and transactions.</p>
+              <div class="notes-card-actions">
+                <button class="btn-feature-open" onclick="viewNotes('sql')">📖 View Notes</button>
+                <button class="btn-notes-dl" onclick="downloadPDF('sql')">⬇ PDF</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- DBMS -->
+          <div class="notes-card">
+            <div class="notes-card-icon" style="background:linear-gradient(135deg,#8b5cf6,#a78bfa);">📊</div>
+            <div class="notes-card-body">
+              <h5>DBMS Quick Notes</h5>
+              <p>ER diagrams, ACID properties, concurrency control, deadlocks and recovery.</p>
+              <div class="notes-card-actions">
+                <button class="btn-feature-open" onclick="viewNotes('dbms')">📖 View Notes</button>
+                <button class="btn-notes-dl" onclick="downloadPDF('dbms')">⬇ PDF</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- OOP -->
+          <div class="notes-card">
+            <div class="notes-card-icon" style="background:linear-gradient(135deg,#10b981,#34d399);">🔷</div>
+            <div class="notes-card-body">
+              <h5>OOP Concepts Summary</h5>
+              <p>Encapsulation, inheritance, polymorphism, abstraction, SOLID principles and design patterns.</p>
+              <div class="notes-card-actions">
+                <button class="btn-feature-open" onclick="viewNotes('oop')">📖 View Notes</button>
+                <button class="btn-notes-dl" onclick="downloadPDF('oop')">⬇ PDF</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- OS -->
+          <div class="notes-card">
+            <div class="notes-card-icon" style="background:linear-gradient(135deg,#06b6d4,#0ea5e9);">🖥️</div>
+            <div class="notes-card-body">
+              <h5>OS Interview Notes</h5>
+              <p>Processes vs threads, scheduling, memory management, paging, segmentation and IPC.</p>
+              <div class="notes-card-actions">
+                <button class="btn-feature-open" onclick="viewNotes('os')">📖 View Notes</button>
+                <button class="btn-notes-dl" onclick="downloadPDF('os')">⬇ PDF</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Inline Notes Viewer -->
+        <div id="notesViewer" style="display:none;margin-top:28px;">
+          <div class="content-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+              <h4 id="notesViewerTitle" style="margin:0;"></h4>
+              <button class="btn-outline-custom" onclick="closeNotesViewer()" style="padding:7px 16px;font-size:0.82rem;">✕ Close</button>
+            </div>
+            <div id="notesViewerContent" style="font-size:0.9rem;line-height:1.75;color:var(--text-primary);"></div>
+          </div>
+        </div>
+      </div><!-- /notesPanel -->
+
+    </div><!-- /main-content -->
+  </div><!-- /dashboardPage -->
+
+
+  <!-- ================================================
+       MOCK TEST PAGE (fully separate — unchanged logic)
+       ================================================ -->
+  <div class="mocktest-page" id="mockPage">
+    <nav style="background:#0f172a;padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,0.3);">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:32px;height:32px;background:linear-gradient(135deg,#4f46e5,#06b6d4);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;">🎯</div>
+        <span style="color:white;font-weight:700;font-size:1.05rem;">Live Mock Interview</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span id="mockDifficultyBadge" class="badge-level badge-basic">🟢 Basic</span>
+        <button onclick="goBackToDashboard()" style="background:none;border:1.5px solid rgba(255,255,255,0.25);border-radius:8px;color:white;padding:7px 18px;font-size:0.85rem;font-weight:600;cursor:pointer;transition:background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='none'">
+          ✕ End Session
+        </button>
+      </div>
+    </nav>
+
+    <div class="container mt-5 mb-5 pb-5">
+      <div class="row justify-content-center">
+        <div class="col-md-8">
+
+          <!-- Question Box -->
+          <div id="questionBox" class="card shadow-sm border-0 mb-4" style="display:none;border-radius:16px;">
+            <div class="card-header bg-white border-0 pt-4 pb-0 d-flex justify-content-between align-items-center" style="border-radius:16px 16px 0 0;">
+              <h5 class="fw-bold mb-0" style="color:#4f46e5;">🤖 AI Interviewer</h5>
+              <button class="btn btn-outline-primary btn-sm rounded-pill" id="ttsToggleBtn" onclick="toggleVoiceInterviewer()">🔊 Enable Voice</button>
+            </div>
+            <div class="card-body p-4">
+              <p id="questionText" class="fs-5 text-dark mb-4">Loading question...</p>
+
+              <textarea id="answerInput" class="form-control bg-light mb-3" placeholder="Type your answer here..." rows="4"
+                style="border-radius:10px;border:1.5px solid #e2e8f0;font-family:inherit;"></textarea>
+
+              <div class="d-flex gap-2 mb-2">
+                <button class="btn btn-warning flex-grow-1 rounded-pill fw-bold text-dark shadow-sm" id="startRecordBtn" onclick="startAudioRecording()" type="button">🔴 Start Recording</button>
+                <button class="btn btn-danger flex-grow-1 rounded-pill fw-bold shadow-sm" id="stopRecordBtn" onclick="stopAudioRecording()" style="display:none;" type="button">⏹ Stop Recording</button>
+              </div>
+              <p id="recordStatus" class="form-text text-muted mb-3" style="display:none;"></p>
+
+              <button class="btn btn-success btn-lg w-100 rounded-pill shadow-sm fw-bold" id="submitAnswerBtn" onclick="evaluateAnswer()">Submit Answer</button>
+            </div>
+          </div>
+
+          <!-- Live Coaching — HYBRID REAL-TIME PANEL -->
+          <style>
+            /* Pulsing status dot */
+            @keyframes livePulse {
+              0%,100% { opacity:1; transform:scale(1);   }
+              50%      { opacity:0.4; transform:scale(1.35); }
+            }
+            .live-pulse-dot {
+              display:inline-block;
+              width:8px; height:8px;
+              background:#ef4444;
+              border-radius:50%;
+              margin-right:6px;
+              animation:livePulse 1s ease-in-out infinite;
+              vertical-align:middle;
+            }
+
+            /* Slide-in animation for coaching chips */
+            @keyframes slideInLeft {
+              from { opacity:0; transform:translateX(-18px); }
+              to   { opacity:1; transform:translateX(0);     }
+            }
+            .live-coaching-msg {
+              display:inline-flex;
+              align-items:center;
+              gap:6px;
+              padding:7px 14px;
+              border-radius:20px;
+              font-size:0.84rem;
+              font-weight:600;
+              margin-bottom:8px;
+              animation:slideInLeft 0.3s ease both;
+              line-height:1.4;
+              width:100%;
+              box-sizing:border-box;
+            }
+            .live-msg-good {
+              background:rgba(16,185,129,0.12);
+              color:#065f46;
+              border:1px solid rgba(16,185,129,0.3);
+            }
+            .live-msg-warn {
+              background:rgba(245,158,11,0.12);
+              color:#92400e;
+              border:1px solid rgba(245,158,11,0.3);
+            }
+
+            /* Panel visible transition */
+            #liveFeedbackPanel {
+              transition:opacity 0.25s ease;
+            }
+            #liveFeedbackPanel:not(.coaching-visible) { opacity:0; }
+            #liveFeedbackPanel.coaching-visible       { opacity:1; }
+          </style>
+
+          <div id="liveFeedbackPanel" class="shadow-sm rounded-3 mb-3 p-3" style="display:none;background:#fffbeb;border:1.5px solid #fcd34d;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+              <span class="live-pulse-dot"></span>
+              <span style="font-weight:700;font-size:0.9rem;color:#b45309;">⚡ Live Coaching</span>
+            </div>
+            <div id="liveCoachingMessages"></div>
+          </div>
+
+          <!-- Evaluation Result -->
+          <div id="evaluationResult" class="card shadow-sm border-0 rounded-4 mb-4" style="display:none;border-radius:14px;"></div>
+
+          <button class="btn btn-primary btn-lg w-100 rounded-pill shadow fw-bold mt-2" id="nextQuestionBtn" onclick="nextQuestion()" style="display:none;">Next Question →</button>
+
+          <!-- Final Results -->
+          <div id="finalResultsBox" class="card shadow border-0 mt-4" style="display:none;border-radius:16px;">
+            <div class="card-body p-5 text-center">
+              <h2 class="fw-bold text-dark mb-3">Interview Complete! 🎉</h2>
+              <h4 class="text-muted mb-4">Final Score:
+                <span id="finalScoreDisplay" class="fw-bold fs-2" style="color:#10b981;">0</span>
+                / <span id="totalQuestionsDisplay" class="fs-3">50</span>
+              </h4>
+              <div id="resultsList" class="text-start mt-4 px-3" style="max-height:400px;overflow-y:auto;"></div>
+              <button class="btn btn-primary rounded-pill mt-4 px-5 fw-bold" onclick="goBackToDashboard()">← Back to Dashboard</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div><!-- /mockPage -->
+
+  <!-- ================================================
+       MODALS & TOASTS
+       ================================================ -->
+  <!-- Full Resume Modal -->
+  <div class="modal fade" id="resumeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header border-0 pb-0">
+          <h5 class="modal-title fw-bold">📄 Full Resume Content</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div id="resumeModalBody" class="resume-modal-body"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer"></div>
+
+  <!-- Bootstrap JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
+  <script src="script/script.js?v=2"></script>
+</body>
+
+</html>

@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Environment variables — NEVER commit secrets
+.env
+backend/.env
+
+# Logs
+*.log
+output.log
+backend/output.log
+
+# Uploaded files (runtime data)
+backend/uploads/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
