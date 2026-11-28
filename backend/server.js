@@ -22,7 +22,9 @@ app.use("/api/cv", require("./routes/cvRoutes"));
 app.use("/api/stt", require("./routes/sttRoutes"));
 
 // Serve index.html for all non-API routes (SPA fallback)
-app.get("*", (req, res) => {
+// NOTE: Express 5 + path-to-regexp v8 requires named wildcard syntax.
+// Bare "*" is no longer valid — use "/{*path}" instead.
+app.get("/{*path}", (req, res) => {
   res.sendFile(path.join(__dirname, "../frontend/index.html"));
 });
 

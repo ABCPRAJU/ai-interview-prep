@@ -378,6 +378,15 @@ let lastSpeechTime = 0;
 let liveWordsCount = 0;
 let liveStartTime = 0;
 let pauseCheckInterval = null;
+let liveCooldowns = {
+  wpm: 0,
+  filler: 0,
+  repetition: 0,
+  offTopic: 0,
+  examples: 0
+};
+let lastFullTranscript = "";
+
 
 // Initialize SpeechRecognition if available
 if (window.SpeechRecognition || window.webkitSpeechRecognition) {
@@ -395,7 +404,9 @@ if (window.SpeechRecognition || window.webkitSpeechRecognition) {
       if (!event.results[i].isFinal) {
         interimTranscript += event.results[i][0].transcript;
       } else {
-        liveWordsCount += event.results[i][0].transcript.trim().split(/\s+/).filter(w => w.length > 0).length;
+        const finalChunk = event.results[i][0].transcript;
+        lastFullTranscript += " " + finalChunk;
+        liveWordsCount += finalChunk.trim().split(/\s+/).filter(w => w.length > 0).length;
       }
     }
     const currentWordsCount = liveWordsCount + interimTranscript.trim().split(/\s+/).filter(w => w.length > 0).length;
@@ -410,27 +421,81 @@ if (window.SpeechRecognition || window.webkitSpeechRecognition) {
   };
 }
 
+function extractKeywords(text) {
+  if (!text) return [];
+  const stopWords = ['the','is','in','at','of','on','and','a','to','it','for','with','as','by','this','that','from','your','you','can','me','tell','about','how','what','why','where','when','who','which','are','an'];
+  const words = text.toLowerCase().replace(/[^\w\s]/g, '').split(/\s+/);
+  return words.filter(w => w.length > 3 && !stopWords.includes(w));
+}
+
 function runHeuristics(interimTranscript, currentWordsCount) {
   const msgs = [];
   const lowerText = interimTranscript.toLowerCase();
-  
+  const now = Date.now();
+
+  // Combine past final text and current interim for better analysis
+  const fullText = (lastFullTranscript + " " + lowerText).trim();
+
   // WPM Check (after 10 seconds of speaking)
-  const elapsedMs = Date.now() - liveStartTime;
+  const elapsedMs = now - liveStartTime;
   if (elapsedMs > 10000 && currentWordsCount > 10) {
     const wpm = (currentWordsCount / (elapsedMs / 1000)) * 60;
-    if (wpm < 100) {
+    if (wpm < 80 && (now - liveCooldowns.wpm > 15000)) {
       msgs.push({ type: 'warn', text: `Speaking too slowly (~${Math.round(wpm)} WPM). Try to pick up the pace.` });
-    } else if (wpm > 160) {
+      liveCooldowns.wpm = now;
+    } else if (wpm > 170 && (now - liveCooldowns.wpm > 15000)) {
       msgs.push({ type: 'warn', text: `Speaking too quickly (~${Math.round(wpm)} WPM). Slow down.` });
-    } else {
-      msgs.push({ type: 'good', text: `Good speaking pace (~${Math.round(wpm)} WPM).` });
+      liveCooldowns.wpm = now;
     }
+    // Removed the constant "Good speaking pace" to reduce UI spam
   }
 
   // Filler words
   const fillerMatches = (lowerText.match(/\b(um|uh|like|basically|you know|right)\b/gi) || []).length;
-  if (fillerMatches >= 2) {
-    msgs.push({ type: 'warn', text: `Reduce filler words (detected: um, uh…).` });
+  if (fillerMatches >= 3 && (now - liveCooldowns.filler > 15000)) {
+    msgs.push({ type: 'warn', text: `Try to reduce filler words (um, uh, like).` });
+    liveCooldowns.filler = now;
+  }
+
+  // Repetition detection (simple sliding window of 4 words)
+  if (currentWordsCount > 20 && (now - liveCooldowns.repetition > 20000)) {
+    const words = fullText.split(/\s+/);
+    if (words.length > 10) {
+      const recentPhrase = words.slice(-4).join(" ");
+      const previousText = words.slice(0, -4).join(" ");
+      if (recentPhrase.length > 15 && previousText.includes(recentPhrase)) {
+        msgs.push({ type: 'warn', text: `You are repeating the same point.` });
+        liveCooldowns.repetition = now;
+      }
+    }
+  }
+
+  // Off-topic / Keywords detection
+  if (currentWordsCount > 30 && (now - liveCooldowns.offTopic > 20000)) {
+    const questionEl = document.getElementById('questionText');
+    if (questionEl) {
+      const qKeywords = extractKeywords(questionEl.innerText);
+      if (qKeywords.length > 0) {
+        // Check if candidate used ANY of the question keywords
+        const aKeywords = extractKeywords(fullText);
+        const overlap = qKeywords.some(kw => aKeywords.includes(kw));
+        if (!overlap) {
+          msgs.push({ type: 'warn', text: `Try to stay focused on the main question.` });
+          liveCooldowns.offTopic = now;
+        }
+      }
+    }
+  }
+
+  // Lack of examples
+  if (currentWordsCount > 60 && (now - liveCooldowns.examples > 20000)) {
+    const exampleWords = ['for example', 'instance', 'implemented', 'built', 'used', 'such as', 'like when'];
+    const hasExample = exampleWords.some(ew => fullText.includes(ew));
+    if (!hasExample) {
+      // Changed 'info' to 'warn' so the panel handles it properly via updateLiveFeedbackPanel (type 'good' or 'warn')
+      msgs.push({ type: 'warn', text: `Consider adding a specific example to support your answer.` });
+      liveCooldowns.examples = now;
+    }
   }
 
   if (msgs.length > 0) updateLiveFeedbackPanel(msgs);
@@ -487,6 +552,8 @@ function resetInterviewSession() {
 
   audioChunks         = [];
   liveChunks          = [];
+  lastFullTranscript  = "";
+  liveCooldowns       = { wpm: 0, filler: 0, repetition: 0, offTopic: 0, examples: 0 };
 }
 
 /* ========= WHISPER SPEECH-TO-TEXT ========= */
@@ -742,41 +809,13 @@ async function fetchInterviewQuestion() {
     };
     const diffLabel = diffMap[difficulty] || 'Basic';
 
-    // ── Language-enforced structured prompt (matches AI Interviewer spec) ──
-    const languageInstructions = {
-      Hindi:   'If language = Hindi → use only Hindi (Devanagari script). Do NOT mix with English.',
-      Marathi: 'If language = Marathi → use only Marathi (Devanagari script). Do NOT mix with English.',
-      English: 'If language = English → use only English.',
+    const requestBody = {
+      interviewType: role,
+      jobDesc: jobDesc,
+      language: language,
+      difficulty: diffLabel,
+      questionCount: questionCount
     };
-    const langRule = languageInstructions[language] || languageInstructions['English'];
-
-    const prompt = `You are an AI Interviewer.
-
-Generate a professional interview question based on the candidate's resume and job description.
-
-STRICT RULES:
-- The output language must be exactly: ${language}
-- ${langRule}
-- Do NOT mix languages
-- If output is not in the selected language, regenerate it
-
-Difficulty Level: ${diffLabel}
-
-Candidate Resume:
-${cvText || 'Not provided. Ask a general question for the role.'}
-
-Job Description:
-${jobDesc}
-
-This is question ${questionCount + 1} of ${MAX_QUESTIONS}.
-
-Generate EXACTLY ONE short interview question in ${language}.
-Keep it to a maximum of 1-2 lines.
-It must sound like a realistic human interviewer.
-Do not include any explanations, greetings, or multiple questions.
-Return ONLY the question text.`;
-
-    const requestBody = { prompt, language, difficulty: diffLabel };
 
     // Add weaknesses from memory
     const weaknessesStr = localStorage.getItem('interviewWeaknesses');
